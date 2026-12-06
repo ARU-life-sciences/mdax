@@ -40,12 +40,12 @@ pub fn build_cli() -> ArgMatches {
             Arg::new("input")
                 .help("Input file")
                 .long_help(
-                    "Input FASTA/FASTQ(.gz) containing reads to scan for foldback (inverted-duplication) artefacts.\n\
+                    "Input FASTA/FASTQ containing reads to scan for foldback (inverted-duplication) artefacts.\n\
+Plain, gzip, BGZF or zstd, detected from the content (not the file name); bzip2 and xz are not read,\n\
+so decompress those first. The file is read more than once, so it can't be stdin ('-').\n\
 \n\
 Foldbacks are detected *within each read* by looking for long, reverse-complement self-matches.\n\
-This file is streamed: runtime is roughly linear in total bases, and memory is bounded by channel buffering.\n\
-\n\
-Tip: if your reader supports it, `.gz` inputs are convenient but decompression can become a bottleneck at high thread counts."
+This file is streamed: runtime is roughly linear in total bases, and memory is bounded by channel buffering."
                 )
                 .value_parser(value_parser!(PathBuf))
                 .required(true)

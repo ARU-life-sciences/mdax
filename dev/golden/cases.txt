@@ -1,0 +1,59 @@
+# tier|name|TOOL arguments   ($C = corpus dir from make_corpus.sh; each case runs in its own empty dir)
+# mdax writes out.fa and rep.tsv (compared as sorted sets: see compare.py). Expected divergences after the
+# needletail -> mmft swap are listed in README.md.
+q|h1|mdax --help
+q|h2|mdax --version
+q|h3|irx --help
+q|h4|irx --version
+# --- input formats and compression (HiFi, balanced, 1 thread) ---
+q|a01|mdax $C/hifi.fa -t 1 -o out.fa -r rep.tsv
+q|a02|mdax $C/hifi.fa.gz -t 1 -o out.fa -r rep.tsv
+q|a03|mdax $C/hifi.bgzf.fa.gz -t 1 -o out.fa -r rep.tsv
+q|a04|mdax $C/hifi.fa.zst -t 1 -o out.fa -r rep.tsv
+q|a05|mdax $C/hifi.fq -t 1 -o out.fa -r rep.tsv
+q|a06|mdax $C/hifi.fq.gz -t 1 -o out.fa -r rep.tsv
+q|a07|mdax $C/hifi_w60.fa -t 1 -o out.fa -r rep.tsv
+q|a08|mdax $C/hifi_w60_crlf.fa -t 1 -o out.fa -r rep.tsv
+q|a09|mdax $C/hifi_lower.fa -t 1 -o out.fa -r rep.tsv
+q|a10|mdax $C/hifi_nofinalnl.fa -t 1 -o out.fa -r rep.tsv
+q|a11|mdax $C/hifi_blanklines.fa -t 1 -o out.fa -r rep.tsv
+q|a12|mdax $C/hifi_iupac.fa -t 1 -o out.fa -r rep.tsv
+q|a13|mdax $C/hifi_dupids.fa -t 1 -o out.fa -r rep.tsv
+q|a14|mdax $C/hifi_emptyrec.fa -t 1 -o out.fa -r rep.tsv
+q|a15|mdax $C/hifi_tabhead.fa -t 1 -o out.fa -r rep.tsv
+q|a16|mdax $C/hifi_spaces.fa -t 1 -o out.fa -r rep.tsv
+q|b01|mdax $C/hifi.fa.bz2 -t 1 -o out.fa -r rep.tsv
+q|b02|mdax $C/hifi.fa.xz -t 1 -o out.fa -r rep.tsv
+# --- modes, threads, outputs ---
+q|m1|mdax $C/hifi.fa -t 4 -o out.fa -r rep.tsv
+q|m2|mdax $C/hifi.fa --mode strict -t 1 -o out.fa -r rep.tsv
+q|m3|mdax $C/hifi.fa --mode permissive --refine-mode ont -t 1 -o out.fa -r rep.tsv
+q|m4|mdax $C/hifi.fa.gz --qc-only -t 2
+q|m5|mdax $C/hifi.fa -t 2 -o out.fa
+q|o1|mdax $C/ont_wga.fa.gz --mode permissive --refine-mode ont -t 1 -o out.fa -r rep.tsv
+q|o2|mdax $C/ont_aph.fa.gz --mode permissive --refine-mode ont -t 1 -o out.fa -r rep.tsv
+q|o3|mdax $C/ont_wga.fa.gz --mode permissive --refine-mode ont -t 4 -o out.fa -r rep.tsv
+q|s1|mdax $C/synth_foldback.fa -t 1 -o out.fa -r rep.tsv
+q|s2|mdax $C/synth_concat.fa -t 1 -o out.fa -r rep.tsv
+# --- bad input and arguments (exit code and message are output too) ---
+q|e1|mdax $C/empty.fa -t 1 -o out.fa -r rep.tsv
+q|e2|mdax $C/header_only.fa -t 1 -o out.fa -r rep.tsv
+q|e3|mdax $C/truncated.fa.gz -t 1 -o out.fa -r rep.tsv
+q|e4|mdax $C/not_fasta.txt -t 1 -o out.fa -r rep.tsv
+q|e5|mdax $C/junk.bin -t 1 -o out.fa -r rep.tsv
+q|e6|mdax $C/does_not_exist.fa -t 1 -o out.fa -r rep.tsv
+q|e7|mdax $C/a_directory -t 1 -o out.fa -r rep.tsv
+q|e8|mdax - -t 1 -o out.fa -r rep.tsv < $C/hifi.fa
+q|e9|mdax $C/hifi.fa --mode nonsense -o out.fa
+# --- irx on an assembly (125 contigs with planted IRs) ---
+q|i1|irx --threads 1 -b out.bed $C/asm.fa
+q|i2|irx --threads 1 -b out.bed $C/asm.fa.gz
+q|i3|irx --threads 1 -b out.bed $C/asm_flat.fa
+q|i4|irx --threads 1 -b out.bed -f irs.fa --gff out.gff $C/asm.fa
+q|i5|irx --threads 1 --html out.html $C/asm.fa
+q|i6|irx --threads 4 $C/asm.fa
+q|i7|irx --threads 1 $C/hifi_w60_crlf.fa
+q|i8|irx --threads 1 $C/empty.fa
+q|i9|irx --threads 1 $C/does_not_exist.fa
+q|i10|irx --threads 1 $C/hifi.fa.bz2
+q|i11|irx --threads 1 - < $C/asm.fa

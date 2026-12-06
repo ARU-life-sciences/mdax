@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+- **FASTA/FASTQ input is read with `mmft`** instead of needletail. Output is byte-identical on every valid
+  input tested (52-case golden harness in `dev/golden/`, plus full read libraries and assemblies). Input
+  is plain, gzip, BGZF or zstd, detected from the content.
+- Spaces or tabs inside sequence lines are skipped (as samtools does); they made v0.2.0 panic.
+- An empty input file gives empty output and exit 0 (v0.2.0: error "Is the file empty?").
+- Clearer input errors: a missing file names its path; truncated gzip says so.
+- `irx` reads stdin (`-`). mdax refuses it with a message, since it reads its input more than once.
+- The README's `irx` option reference was out of date and has been regenerated from `--help`.
+
+### Removed
+- bzip2 and xz input (needletail read them); mdax and irx now stop with a hint to decompress first.
+
 ## v0.2.0 (2026-11-22)
 
 This release changes what mdax cuts by default. On MDA HiFi it now cuts 74–79% of reference-confirmed foldback

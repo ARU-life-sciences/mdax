@@ -66,7 +66,7 @@ use thread_local::ThreadLocal;
 
 use mdax::{
     cfg::{FoldOnlyCfg, FoldSecondPassCfg, MdaxCfg, MinimizerCfg, RefineCfg, SharedCfg},
-    foldback, io,
+    foldback,
     scratch::FoldScratch,
     utils::RefineMode,
 };
@@ -125,10 +125,10 @@ Column meanings:\n\
 )
         .arg(
             Arg::new("input")
-                .help("Input assembly FASTA(.gz)")
+                .help("Input assembly FASTA (plain, gzip, BGZF or zstd; '-' for stdin)")
                 .long_help(
-                    "Input assembly in FASTA format. If the filename ends with .gz, \
-`irx` will transparently decompress it.\n\n\
+                    "Input assembly in FASTA format: plain, gzip, BGZF or zstd, detected from the \
+content; '-' reads stdin.\n\n\
 Note: `irx` will trim to the first whitespace-delimited token for output.",
                 )
                 .value_parser(value_parser!(PathBuf))
@@ -473,7 +473,7 @@ fn windows(len: usize, window_len: usize, step: usize) -> impl Iterator<Item = (
     })
 }
 
-/// Needletail sometimes returns the whole FASTA header in `id`.
+/// The reader gives the whole FASTA header line.
 ///
 /// For BED-like output we typically want the first token up to whitespace.
 fn first_token_utf8(bytes: &[u8]) -> &str {
@@ -1507,7 +1507,9 @@ fn main() -> Result<()> {
         // Every contig scanned (for GFF ##sequence-region lines).
         let mut contigs_seen: Vec<(String, usize)> = Vec::new();
 
-        let mut r = io::open_fasta_reader(input)?;
+        // One pass over the input, so stdin ('-') works too (mdax itself reads its input twice and
+        // refuses it; see io::open_fasta_reader).
+        let mut r = mmft::open(input)?;
 
         // Thread-local scratch: each Rayon worker reuses a FoldScratch to avoid
         // repeated allocations when scanning many windows.
@@ -1518,10 +1520,9 @@ fn main() -> Result<()> {
 
         // Process each contig sequentially (IO + per-contig dedup is simpler).
         // Windows *within a contig* are processed in parallel.
-        while let Some(rec) = r.next() {
-            let rec = rec?;
-            let id = first_token_utf8(rec.id());
-            let seq = rec.seq();
+        while let Some(rec) = r.next()? {
+            let id = first_token_utf8(rec.head);
+            let seq = rec.bases();
             let len = seq.len();
             if gff.is_some() {
                 contigs_seen.push((id.to_string(), len));

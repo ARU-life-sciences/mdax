@@ -228,8 +228,8 @@ fn stream_batches<P: AsRef<Path>>(
     let h = thread::spawn(move || -> Result<()> {
         let mut r = io::open_fasta_reader(path)?;
         let mut batch = Vec::with_capacity(256);
-        while let Some(rec) = r.next() {
-            batch.push(rec?.seq().to_vec());
+        while let Some(rec) = r.next()? {
+            batch.push(rec.bases().into_owned());
             if batch.len() == 256 {
                 tx.send(std::mem::take(&mut batch))
                     .map_err(|e| anyhow::anyhow!("channel send failed: {e}"))?;

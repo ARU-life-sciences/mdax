@@ -14,6 +14,13 @@ Output columns: `read_id`, `label`, `truth_decision`, `truth_split`, `truth_arm_
 
 ## Test cases
 
+### `input_formats.rs`
+
+The reader (mmft): gzip and wrapped CRLF FASTA give byte-identical output to the plain 57-read fixture; spaces
+inside sequence lines no longer panic (regression); empty input gives empty output; mdax refuses stdin; bzip2 is
+refused with a hint; irx gives the same calls from stdin as from the file. Inputs are generated under
+`CARGO_TARGET_TMPDIR`. The old-vs-new golden harness is `dev/golden/`.
+
 ### `truth_regression.rs`
 
 Runs the `mdax` binary (`--mode permissive --refine-mode ont`) on `data/ci_truth/{celegans_wga,aphelenchoides}.fa.gz` (250 foldback + 250 linear reads each, labelled against a reference) and fails if foldbacks cut fall below 76.0% / 78.5% or linear reads cut exceed 7%. Skips if the fixture is missing. Measured values are in the file header.

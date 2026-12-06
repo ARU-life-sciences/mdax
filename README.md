@@ -82,12 +82,12 @@ Usage: mdax [OPTIONS] <input>
 
 Arguments:
   <input>
-          Input FASTA/FASTQ(.gz) containing reads to scan for foldback (inverted-duplication) artefacts.
+          Input FASTA/FASTQ containing reads to scan for foldback (inverted-duplication) artefacts.
+          Plain, gzip, BGZF or zstd, detected from the content (not the file name); bzip2 and xz are not read,
+          so decompress those first. The file is read more than once, so it can't be stdin ('-').
           
           Foldbacks are detected *within each read* by looking for long, reverse-complement self-matches.
           This file is streamed: runtime is roughly linear in total bases, and memory is bounded by channel buffering.
-          
-          Tip: if your reader supports it, `.gz` inputs are convenient but decompression can become a bottleneck at high thread counts.
 
 Options:
   -r, --report <report>
@@ -639,7 +639,7 @@ Usage: irx [OPTIONS] <input>
 
 Arguments:
   <input>
-          Input assembly in FASTA format. If the filename ends with .gz, `irx` will transparently decompress it.
+          Input assembly in FASTA format: plain, gzip, BGZF or zstd, detected from the content; '-' reads stdin.
           
           Note: `irx` will trim to the first whitespace-delimited token for output.
 
@@ -652,27 +652,18 @@ Options:
           [default: -]
 
   -f, --fasta <fasta>
-          Write the sequences corresponding to accepted inverted-repeat (IR)
-          intervals to a FASTA file.
-
-          Each emitted IR interval is extracted from the input assembly using the 
-          reported `start`–`end` coordinates and written as a FASTA record. The FASTA 
-          header contains the contig name and interval coordinates so sequences can be 
-          easily traced back to their source region.
-
-          If '-' is supplied as the filename, FASTA output is written to stdout.
-          This is useful for piping IR sequences directly into downstream tools
-          (e.g. alignment, repeat analysis, or clustering).
-
-          If this option is not provided, no FASTA sequences are written and only the
-          BED-like interval table is produced.
+          Write the sequences corresponding to accepted inverted-repeat (IR) intervals to a FASTA file.
+          
+          Each emitted IR interval is extracted from the input assembly using the reported `start`–`end` coordinates and written as a FASTA record. The FASTA header contains the contig name and interval coordinates so sequences can be easily traced back to their source region.
+          
+          If '-' is supplied as the filename, FASTA output is written to stdout. This is useful for piping IR sequences directly into downstream tools (e.g. alignment, repeat analysis, or clustering).
+          
+          If this option is not provided, no FASTA sequences are written and only the BED-like interval table is produced.
 
       --fasta-wrap <fasta_wrap>
           Set the line width used when writing FASTA sequences.
-
-          Sequences are wrapped to the specified number of characters per line in the
-          output FASTA file. This improves readability and compatibility with tools
-          that expect fixed-width FASTA formatting.
+          
+          Sequences are wrapped to the specified number of characters per line in the output FASTA file. This improves readability and compatibility with tools that expect fixed-width FASTA formatting.
           
           A value of 0 disables wrapping and writes each sequence on a single line.
           
@@ -708,18 +699,35 @@ Options:
           
           Internally, `mdax` bins minimizer matchpoints by quantised anti-diagonal (d = p1 + p2). `--hits-per-window` selects the top-K bins by a cheap proxy rank (count + span).
           
-          Higher values may find multiple IRs within the same window, at increased cost.
+          Higher values find more IRs in IR-dense regions, at modest cost. The default (32) was raised from 4 after a stress test: with 6-12 IRs within one window, a cap of 4 lost up to half of them (and ~20% of genuine IRs in Castanea_sativa), for ~10% runtime.
           
-          [default: 4]
+          [default: 32]
+
+      --min-arm <min_arm>
+          Minimum length (bp) of *each* IR arm.
+          
+          Every emitted row satisfies arm_len >= --min-arm, where arm_len is the shorter of the two reported arms (full extent of the supporting matchpoints; see --arm-gap-bp). Minimizer matches cannot reach the last few bases of an arm, so an arm exactly at the threshold may measure a few bp short.
+          
+          The coarse detector's span gate measures the whole IR footprint (arm + spacer + arm), so on its own it does not bound arm length; the per-arm check is applied after arm bounds are derived and before deduplication.
+          
+          [default: 2000]
+
+      --min-matches <min_matches>
+          Minimum number of minimizer matchpoints in an anti-diagonal bin for it to be considered.
+          
+          Each matching k-mer pair contributes two mirrored points (left->right and right->left), so this is roughly twice the number of distinct matching minimizers.
+          
+          [default: 20]
 
       --dedup-bp <dedup_bp>
           Quantisation size (in bp) used in deduplication.
           
           We do two-stage dedup:
           A) breakpoint/bin dedup on (break_pos/q, diag_bin)
-          B) overlap dedup on intervals quantised to (start/q, end/q)
+          B) drop a candidate whose two arms both overlap an accepted call's arms (the same IR
+          rediscovered from another window); nested or merely overlapping IRs are kept
           
-          Larger values merge more aggressively (fewer outputs) and speed up overlap checks.
+          Larger values merge more aggressively in Stage A.
           
           [default: 200]
 
@@ -732,19 +740,38 @@ Options:
           
           [default: 4]
 
-      --trim-lo <trim_lo>
-          After filtering matchpoints near the split, we derive arm bounds using
-          trimmed quantiles rather than min/max to avoid single-point inflation.
+      --large-window-len <large_window_len>
+          Second pass for IRs too large for the local windows.
           
-          Example: --trim-lo 0.10 keeps the 10th percentile as the lower bound.
+          The local pass (--window-len/--step) only sees an IR whole if its footprint (left-arm start to right-arm end) is <= window-len - step (200 kb by default); recall falls to 0 at window-len. The large pass scans --large-window-len windows every --large-step bp, keeps only IRs with footprint > window-len - step, and merges them through the same dedup; the TSV/GFF 'pass' column says which pass found each IR. Its coarse footprint gate is raised so small IRs do not use its top-K slots. Complete for footprints up to --large-window-len - --large-step (1 Mb by default).
           
-          [default: 0.10]
+          [default: 1200000]
 
-      --trim-hi <trim_hi>
-          Upper quantile used for trimmed arm bounds.
-          Example: --trim-hi 0.90 uses the 90th percentile as the upper bound.
+      --large-step <large_step>
+          Step (bp) between large-pass windows.
           
-          [default: 0.90]
+          [default: 200000]
+
+      --large-max-interval-bp <large_max_interval_bp>
+          Maximum emitted IR interval (bp) in the large pass.
+          
+          [default: 1000000]
+
+      --min-tir-ident <min_tir_ident>
+          Minimum arm identity (tir_ident: left arm vs reverse-complemented right arm).
+          
+          Calls below it are rejected before deduplication, so they cannot suppress a genuine overlapping IR. Unrelated sequence scores ~0.37 on this measure, and the smallest identity irx can detect at --min-arm 2000 is ~0.8; on real genomes calls are bimodal with nothing between 0.45 and 0.60, the low mode being matches between scattered repeat copies that share an anti-diagonal bin without being homologous arms. 0 disables.
+          
+          [default: 0.6]
+
+      --arm-gap-bp <arm_gap_bp>
+          Arm bounds come from gap-based clustering of the matchpoints along the arm:
+          points are split into clusters wherever consecutive ones are more than
+          max(--arm-gap-bp, 10 x median gap) apart; the cluster spanning the most arm bp is kept
+          and reported at its full extent. This keeps whole arms of clean IRs while excluding
+          stray matches from other repeat copies on the same anti-diagonal.
+          
+          [default: 1000]
 
       --classify-ir
           Disable IR class columns (arm_len, spacer, ir_class) in TSV.
@@ -783,6 +810,18 @@ Options:
           Write an interactive HTML dashboard containing embedded IR data and diagnostic plots.
           
           The report is self-contained except for any external JS libraries referenced by the template.
+
+      --gff <gff>
+          Write IR calls as GFF3 (1-based, closed coordinates), sorted by contig (input order) then start, so the file can be bgzip'd and tabix-indexed directly.
+          
+          Each IR is three features:
+          inverted_repeat (SO:0000294)   left-arm start .. right-arm end, strand '.'
+          repeat_component (SO:0000840)  left arm, strand '+', Parent=<IR id>
+          repeat_component (SO:0000840)  right arm, strand '-', Parent=<IR id>
+          
+          The right arm's '-' strand records that it is the reverse complement of the left. The spacer is not a feature (it is negative for overlapping arms); it is the parent's `spacer` attribute, with `ir_class`. Score column = tir_ident ('.' if unavailable). `break_pos` is the 1-based position of the first base after the split.
+          
+          The header lists a ##sequence-region for every contig scanned, including contigs with no calls.
 
   -h, --help
           Print help (see a summary with '-h')

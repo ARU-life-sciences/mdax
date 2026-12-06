@@ -16,7 +16,7 @@ clap = { version = "4.5.54", features = ["cargo"] }
 crossbeam-channel = "0.5.15"
 flate2 = "1.1.8"
 gxhash = "3.5.0"
-needletail = "0.6.3"
+mmft = { version = "0.6", default-features = false, features = ["zstd"] }
 packed-seq = "4.4.1"
 rayon = "1.11.0"
 serde = { version = "1.0.228", features = ["derive"] }

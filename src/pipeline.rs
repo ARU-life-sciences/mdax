@@ -174,10 +174,9 @@ pub fn pass1_build_support<P: AsRef<Path>>(
 
         let mut batch: Vec<Job> = Vec::with_capacity(BATCH_SIZE);
 
-        while let Some(rec) = r.next() {
-            let rec = rec?;
-            let id = rec.id().to_vec();
-            let seq = Arc::new(rec.seq().to_vec());
+        while let Some(rec) = r.next()? {
+            let id = rec.head.to_vec();
+            let seq = Arc::new(rec.bases().into_owned());
 
             batch.push(Job { id, seq });
 
@@ -317,10 +316,9 @@ pub fn pass2_correct_and_write<P: AsRef<Path>>(
 
         let mut batch: Vec<Job> = Vec::with_capacity(BATCH_SIZE);
 
-        while let Some(rec) = r.next() {
-            let rec = rec?;
-            let id = rec.id().to_vec();
-            let seq = Arc::new(rec.seq().to_vec());
+        while let Some(rec) = r.next()? {
+            let id = rec.head.to_vec();
+            let seq = Arc::new(rec.bases().into_owned());
 
             batch.push(Job { id, seq });
 
