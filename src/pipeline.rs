@@ -170,7 +170,7 @@ pub fn pass1_build_support<P: AsRef<Path>>(
     // Reader thread
     let input_path = input.as_ref().to_owned();
     let reader_handle = thread::spawn(move || -> Result<()> {
-        let mut r = io::open_fasta_reader(input_path)?;
+        let mut r = io::open_fasta_reader(input_path, threads)?;
 
         let mut batch: Vec<Job> = Vec::with_capacity(BATCH_SIZE);
 
@@ -312,7 +312,7 @@ pub fn pass2_correct_and_write<P: AsRef<Path>>(
     // Reader thread
     let input_path = input.as_ref().to_owned();
     let reader_handle = thread::spawn(move || -> Result<()> {
-        let mut r = io::open_fasta_reader(input_path)?;
+        let mut r = io::open_fasta_reader(input_path, threads)?;
 
         let mut batch: Vec<Job> = Vec::with_capacity(BATCH_SIZE);
 

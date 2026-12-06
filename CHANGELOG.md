@@ -5,7 +5,9 @@
 ### Changed
 - **FASTA/FASTQ input is read with `mmft`** instead of needletail. Output is byte-identical on every valid
   input tested (52-case golden harness in `dev/golden/`, plus full read libraries and assemblies). Input
-  is plain, gzip, BGZF or zstd, detected from the content.
+  is plain, gzip, BGZF or zstd, detected from the content. gzip and BGZF are decompressed on `-t` threads
+  (irx: `--threads`); needletail decompressed gzip on one thread, and mdax reads its input three or four
+  times (pass 1, pass 2 and, for HiFi, two k-mer passes).
 - Spaces or tabs inside sequence lines are skipped (as samtools does); they made v0.2.0 panic.
 - An empty input file gives empty output and exit 0 (v0.2.0: error "Is the file empty?").
 - Clearer input errors: a missing file names its path; truncated gzip says so.

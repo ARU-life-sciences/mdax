@@ -222,11 +222,12 @@ pub fn resolve(seq: &[u8], trips: &[(i32, i32, u64)], k: usize) -> Option<(Mirro
 fn stream_batches<P: AsRef<Path>>(
     input: P,
     cap: usize,
+    threads: usize,
 ) -> (chan::Receiver<Vec<Vec<u8>>>, thread::JoinHandle<Result<()>>) {
     let (tx, rx) = chan::bounded::<Vec<Vec<u8>>>(cap);
     let path = input.as_ref().to_owned();
     let h = thread::spawn(move || -> Result<()> {
-        let mut r = io::open_fasta_reader(path)?;
+        let mut r = io::open_fasta_reader(path, threads)?;
         let mut batch = Vec::with_capacity(256);
         while let Some(rec) = r.next()? {
             batch.push(rec.bases().into_owned());
@@ -252,7 +253,7 @@ pub fn build_evidence<P: AsRef<Path> + Clone>(
     chan_cap: usize,
 ) -> Result<SpacerEvidence> {
     // pass A: queries
-    let (rx, reader) = stream_batches(input.clone(), chan_cap);
+    let (rx, reader) = stream_batches(input.clone(), chan_cap, threads);
     let mut hs = Vec::new();
     for _ in 0..threads {
         let rx = rx.clone();
@@ -286,7 +287,7 @@ pub fn build_evidence<P: AsRef<Path> + Clone>(
     let queries = Arc::new(queries);
 
     // pass B: count every canonical BK-mer of every read that is a query
-    let (rx, reader) = stream_batches(input, chan_cap);
+    let (rx, reader) = stream_batches(input, chan_cap, threads);
     let mut hs = Vec::new();
     for _ in 0..threads {
         let rx = rx.clone();

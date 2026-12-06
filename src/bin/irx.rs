@@ -1508,8 +1508,9 @@ fn main() -> Result<()> {
         let mut contigs_seen: Vec<(String, usize)> = Vec::new();
 
         // One pass over the input, so stdin ('-') works too (mdax itself reads its input twice and
-        // refuses it; see io::open_fasta_reader).
-        let mut r = mmft::open(input)?;
+        // refuses it; see io::open_fasta_reader). Compressed input is decoded on as many threads
+        // as the pool this runs in (--threads, or Rayon's default for 0).
+        let mut r = mmft::open_with_threads(input, rayon::current_num_threads())?;
 
         // Thread-local scratch: each Rayon worker reuses a FoldScratch to avoid
         // repeated allocations when scanning many windows.
