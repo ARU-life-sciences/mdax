@@ -13,7 +13,8 @@
 - Clearer input errors: a missing file names its path; truncated gzip says so.
 - `irx` reads stdin (`-`). mdax refuses it with a message, since it reads its input more than once.
 - The README's `irx` option reference was out of date and has been regenerated from `--help`.
-
+- The reader queue holds 2 batches of 256 reads per thread (at least 32), not 512 batches: the same speed with
+  up to 0.5 GB less peak memory, which had risen with mmft's faster reading. The `[INIT]` line names it.
 - mmft updated to 0.9.0 (from 0.6.2). Output is unchanged (golden harness 52/52 identical to 0.6.2). It needs
   Rust 1.88 or later.
 

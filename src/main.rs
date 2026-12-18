@@ -283,14 +283,17 @@ fn main() -> Result<()> {
         );
     }
 
-    // keep this modest to avoid buffering too much sequence
-    let chan_cap = 512usize;
+    // Reader queue, in batches of 256 reads. It fills whenever reading outpaces the
+    // workers, which mmft's parallel decoding does: 512 batches (~131k reads, ~1 GB of
+    // HiFi) cost 0.5 GB more peak memory than 32 at the same speed (-t 16, nrCaeEleg92,
+    // measured by the mmft project 2026-12-16). Two batches per worker keeps every worker
+    // fed; at least 32.
+    let chan_cap = (2 * threads).max(32);
 
     elog!("INIT", "Starting with mode: {mode:?}");
     elog!(
         "INIT",
-        "Threads used/available: {threads}/{available_threads}; Specified chunk size: {}",
-        chan_cap
+        "Threads used/available: {threads}/{available_threads}; reader queue: {chan_cap} batches of 256 reads"
     );
     elog!("INIT", "Parameter Summary:\n  {msg}");
 
