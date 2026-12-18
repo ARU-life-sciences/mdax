@@ -14,6 +14,9 @@
 - `irx` reads stdin (`-`). mdax refuses it with a message, since it reads its input more than once.
 - The README's `irx` option reference was out of date and has been regenerated from `--help`.
 
+- mmft updated to 0.9.0 (from 0.6.2). Output is unchanged (golden harness 52/52 identical to 0.6.2). It needs
+  Rust 1.88 or later.
+
 ### Removed
 - bzip2 and xz input (needletail read them); mdax and irx now stop with a hint to decompress first.
 
