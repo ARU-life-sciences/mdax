@@ -11,7 +11,7 @@ REF=$1 NEW=$2 OUT=$3 NAME=$4 TOOL=$5 IN=$6; shift 6; ARGS=("$@")
 G=$(dirname "$(readlink -f "$0")"); T=${LSB_DJOB_NUMPROC:-16}
 mkdir -p "$OUT"; w=$(mktemp -d -p "$OUT" "$NAME.XXXX"); trap 'rm -rf "$w"' EXIT
 res=$OUT/$NAME.result.txt; : > "$res"
-norm() { grep -v -E '^\[PASS[12] WORKER DONE\]' | sed -E 's#Threads used/available: ([0-9]+)/[0-9]+#Threads used/available: \1/N#'; }
+norm() { grep -v -E '^\[PASS[12]( WORKER DONE)?\] (jobs|reads)=' | sed -E 's#Threads used/available: ([0-9]+)/[0-9]+#Threads used/available: \1/N#'; }
 for b in ref new; do
   bin=$([ $b = ref ] && echo "$REF" || echo "$NEW")/$TOOL
   if [ "$TOOL" = mdax ]; then

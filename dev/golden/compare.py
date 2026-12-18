@@ -19,6 +19,8 @@ NORMALISE = [
     # mdax hands batches of 256 reads to whichever worker is free, so with several threads the per-worker
     # counts vary run to run (the totals are on the [SUPPORT] and [SUMMARY] lines and in the report).
     (r"(^|/)stderr$", rb"\[PASS[12] WORKER DONE\][^\n]*\n", b"", "per-worker split of reads depends on scheduling"),
+    # and each worker prints a progress line every 50,000 reads (only on large inputs; seen in real_sweep.sh)
+    (r"(^|/)stderr$", rb"\[PASS[12]\] (jobs|reads)=[^\n]*\n", b"", "per-worker progress lines, scheduling-dependent"),
 ]
 # mdax writes output records and report rows in the order workers finish them (nondeterministic with
 # more than one thread), so these are compared as sorted sets of records / lines.

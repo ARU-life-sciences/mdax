@@ -41,3 +41,15 @@ Golden: 35 of 52 cases byte-identical, i.e. every valid input. The 17 that diffe
 | e3–e7 i9 bad input | error | error, clearer message (names the missing file; "Is a directory") |
 | e8 i11 stdin `-` | "No such file" | mdax: refused with reason (reads input twice); irx: reads stdin |
 | h1 h3 `--help` | | input formats described |
+
+Full size (`real_sweep.sh`, 8 threads, ref = v0.2.0, new = d1bdb3f; times are ref, ref / new, new on one node):
+
+| input | output | ref s | new s | peak RSS ref → new |
+|---|---|---|---|---|
+| nrCaeEleg92 HiFi FASTA.gz, 1.39 M reads | reads + 604,647 report rows identical | 296, 252 | 231, 210 | 0.5 → 1.5 GB |
+| celegans_wga ONT FASTQ.gz, 1.31 M reads | reads + 364,835 rows identical | 1213, 1226 | 1133, 1092 | 1.0 → 1.4 GB |
+| aphelenchoides ONT FASTQ.gz, 1.05 M reads | reads + 247,492 rows identical | 1082, 868 | 997, 779 | 0.8 → 1.6 GB |
+| irx WBcel235 (100 Mb, gz) | byte-identical | 19.3, 15.7 | 14.9, 14.4 | 0.2 → 0.3 GB |
+| irx ilVanAtal1 (~400 Mb, gz) | byte-identical | 45.6, 44.7 | 43.3, 44.2 | 0.3 → 0.3 GB |
+
+stderr differed only in the per-worker `[PASS1] jobs=…` progress lines, which the normaliser now drops.
