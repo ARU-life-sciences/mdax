@@ -46,10 +46,22 @@ Full size (`real_sweep.sh`, 8 threads, ref = v0.2.0, new = d1bdb3f; times are re
 
 | input | output | ref s | new s | peak RSS ref → new |
 |---|---|---|---|---|
-| nrCaeEleg92 HiFi FASTA.gz, 1.39 M reads | reads + 604,647 report rows identical | 296, 252 | 231, 210 | 0.5 → 1.5 GB |
-| celegans_wga ONT FASTQ.gz, 1.31 M reads | reads + 364,835 rows identical | 1213, 1226 | 1133, 1092 | 1.0 → 1.4 GB |
-| aphelenchoides ONT FASTQ.gz, 1.05 M reads | reads + 247,492 rows identical | 1082, 868 | 997, 779 | 0.8 → 1.6 GB |
+| nrCaeEleg92 HiFi FASTA, BGZF, 1.39 M reads | reads + 604,647 report rows identical | 296, 252 | 231, 210 | 0.5 → 1.5 GB |
+| celegans_wga ONT FASTQ, gzip, 1.31 M reads | reads + 364,835 rows identical | 1213, 1226 | 1133, 1092 | 1.0 → 1.4 GB |
+| aphelenchoides ONT FASTQ, gzip, 1.05 M reads | reads + 247,492 rows identical | 1082, 868 | 997, 779 | 0.8 → 1.6 GB |
 | irx WBcel235 (100 Mb, gz) | byte-identical | 19.3, 15.7 | 14.9, 14.4 | 0.2 → 0.3 GB |
 | irx ilVanAtal1 (~400 Mb, gz) | byte-identical | 45.6, 44.7 | 43.3, 44.2 | 0.3 → 0.3 GB |
 
 stderr differed only in the per-worker `[PASS1] jobs=…` progress lines, which the normaliser now drops.
+
+## mmft 0.9.0 + reader queue 2 batches/thread (min 32) vs main (mmft 0.6.2, queue 512)
+
+Golden: 52/52 identical apart from the relabelled `[INIT] ... reader queue` line and mdax's own bzip2/xz
+message. Full size, 8 threads (main, main / branch, branch, one node per library; corrected reads and report
+rows identical, and identical to v0.2.0):
+
+| input | main s | branch s | peak RSS main → branch |
+|---|---|---|---|
+| nrCaeEleg92 HiFi BGZF | 172, 165 | 165, 165 | 1.52, 1.50 → 0.56, 0.55 GB |
+| celegans_wga ONT gzip | 939, 1427 | 1223, 1544 | 1.35, 1.52 → 0.63, 0.62 GB (times unreadable: node load rose during the job) |
+| aphelenchoides ONT gzip | 945, 920 | 957, 964 | 1.62, 1.40 → 0.66, 0.61 GB |
